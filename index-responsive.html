@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>U &amp; V Dental Clinic - Invoice &amp; Radiograph Generator</title>
+    <style>
+        /* =========================================
+           APP UI STYLES (HIDDEN WHEN PRINTING)
+           ========================================= */
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #eef2f5;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        /* Mobile / Tablet Top Navigation Bar */
+        .mobile-topbar {
+            display: none;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: #341f6a;
+            color: #fff;
+            padding: 10px 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+        }
+        .mobile-topbar-title {
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 8px;
+            letter-spacing: 0.4px;
+        }
+        .mobile-tabs {
+            display: flex;
+            gap: 8px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 9px 10px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.16);
+            color: #fff;
+            transition: background 0.2s, color 0.2s;
+        }
+        .tab-btn.active {
+            background: #ffffff;
+            color: #341f6a;
+        }
+        .tab-btn.pdf-quick-btn {
+            flex: 0.7;
+            background: #009ba8;
+            color: #fff;
+        }
+
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+            gap: 24px;
+            padding: 20px;
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+        .editor-panel {
+            width: 440px;
+            flex-shrink: 0;
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+        .editor-panel h2 {
+            margin: 0 0 4px 0;
+            color: #341f6a;
+            font-size: 18px;
+        }
+        .editor-subtitle {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e6f7f8;
+        }
+        .form-section {
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #eee;
+        }
+        .form-section h3 {
+            margin: 0 0 10px 0;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #006f79;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .form-group {
+            margin-bottom: 10px;
+        }
+        .form-group.full {
+            grid-column: 1 / -1;
+        }
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #444;
+            margin-bottom: 4px;
+        }
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 9px 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+            background: #fff;
+        }
+        input[type="file"] {
+            width: 100%;
+            font-size: 12.5px;
+            padding: 6px 0;
+        }
+        input[type="range"] {
+            width: 100%;
+            accent-color: #341f6a;
+            height: 28px;
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #006f79;
+            box-shadow: 0 0 0 2px rgba(0, 111, 121, 0.12);
+        }
+        textarea {
+            resize: vertical;
+            min-height: 75px;
+        }
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #341f6a;
+        }
+        .checkbox-row input {
+            width: 18px;
+            height: 18px;
+            accent-color: #341f6a;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .treatment-item-card {
+            background: #f8fbfc;
+            border: 1px solid #dcecef;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 8px;
+            position: relative;
+        }
+        .treatment-item-row {
+            display: grid;
+            grid-template-columns: 1fr 100px;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 14px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-primary {
+            background: #341f6a;
+            color: #fff;
+            width: 100%;
+            padding: 13px;
+            font-size: 15px;
+        }
+        .btn-primary:hover {
+            background: #261552;
+        }
+        .btn-secondary {
+            background: #e6f7f8;
+            color: #006f79;
+            border: 1px solid #b5e3e6;
+            width: 100%;
+        }
+        .btn-secondary:hover {
+            background: #d3eff1;
+        }
+        .btn-danger-sm {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 4px 9px;
+            font-size: 11.5px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            float: right;
+        }
+        .btn-clear-sm {
+            background: #eee;
+            color: #444;
+            padding: 5px 10px;
+            font-size: 11.5px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+        .tip-box {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            font-size: 12px;
+            padding: 9px 11px;
+            border-radius: 6px;
+            margin-top: 10px;
+            line-height: 1.45;
+        }
+
+        /* =========================================
+           PREVIEW AREA & AUTO-SCALING A4 WRAPPER
+           ========================================= */
+        .preview-panel {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        .page-scale-wrapper {
+            width: 210mm;
+            position: relative;
+            overflow: visible;
+        }
+        .page-scale-wrapper.hidden-page {
+            display: none;
+        }
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            background: #ffffff;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+            padding: 15mm 18mm;
+            color: #333;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            transform-origin: top left;
+        }
+
+        /* Clinic Branding Header */
+        .clinic-header {
+            text-align: center;
+            margin-bottom: 6px;
+            padding-bottom: 14px;
+            border-bottom: 3px solid #341f6a;
+        }
+        .logo-text {
+            font-size: 30pt;
+            font-weight: 900;
+            color: #341f6a;
+            letter-spacing: 2px;
+            margin: 0;
+            line-height: 1.05;
+        }
+        .logo-sub {
+            font-size: 11pt;
+            color: #006f79;
+            font-weight: bold;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+        .logo-tagline {
+            font-size: 9pt;
+            color: #666;
+            margin-top: 4px;
+            font-style: italic;
+        }
+        .clinic-details {
+            text-align: center;
+            font-size: 9.5pt;
+            color: #444;
+            margin-top: 12px;
+            margin-bottom: 16px;
+            line-height: 1.55;
+        }
+        .doc-title {
+            text-align: center;
+            font-size: 14pt;
+            font-weight: bold;
+            color: #006f79;
+            margin: 10px 0 18px 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background-color: #e6f7f8;
+            padding: 9px;
+            border-radius: 6px;
+        }
+
+        /* Patient Info Grid */
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 18px;
+        }
+        .info-table td {
+            padding: 5px 4px;
+            font-size: 10.5pt;
+            vertical-align: top;
+        }
+        .info-label {
+            font-weight: bold;
+            color: #341f6a;
+            width: 125px;
+            white-space: nowrap;
+        }
+        .info-right-label {
+            font-weight: bold;
+            color: #341f6a;
+            text-align: right;
+            padding-right: 10px !important;
+            width: 115px;
+            white-space: nowrap;
+        }
+        .info-right-val {
+            width: 135px;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        /* Invoice Table */
+        table.invoice-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+        table.invoice-table th,
+        table.invoice-table td {
+            border: 1px solid #ccc;
+            padding: 10px 10px;
+            text-align: center;
+            font-size: 10.5pt;
+        }
+        table.invoice-table th {
+            background-color: #341f6a;
+            color: #ffffff;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 9.5pt;
+        }
+        table.invoice-table .left-align {
+            text-align: left;
+        }
+        table.invoice-table .total-row td {
+            background-color: #e6f7f8;
+            font-weight: bold;
+            font-size: 11.5pt;
+            color: #341f6a;
+            border-top: 2px solid #341f6a;
+        }
+        .amount-words {
+            font-size: 10.5pt;
+            font-weight: bold;
+            color: #341f6a;
+            margin: 8px 0 22px 0;
+            text-align: right;
+        }
+
+        /* Clinical Summary & Notes */
+        .clinical-summary {
+            margin-top: 12px;
+            font-size: 10pt;
+            color: #444;
+            border-left: 4px solid #006f79;
+            background-color: #f4fbfc;
+            padding: 14px 15px;
+            line-height: 1.6;
+            border-radius: 0 4px 4px 0;
+        }
+        .clinical-summary h4 {
+            margin: 0 0 6px 0;
+            color: #341f6a;
+            font-size: 11pt;
+        }
+        .clinical-summary p {
+            margin: 0;
+            white-space: pre-line;
+        }
+        .clinical-summary ul {
+            margin: 0;
+            padding-left: 18px;
+        }
+
+        /* X-Ray Section (Page 2) */
+        .xray-grid {
+            display: flex;
+            justify-content: space-between;
+            gap: 18px;
+            margin-top: 12px;
+            margin-bottom: 16px;
+        }
+        .xray-col {
+            flex: 1;
+            text-align: center;
+        }
+        .xray-title {
+            font-size: 11pt;
+            font-weight: bold;
+            color: #341f6a;
+            margin-bottom: 10px;
+        }
+        .xray-slot {
+            width: 100%;
+            height: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .xray-slot img {
+            max-width: 100%;
+            max-height: 250px;
+            object-fit: contain;
+            border-radius: 4px;
+        }
+
+        /* Signature Footer with Seal & Signature Image Support */
+        .doc-footer {
+            margin-top: auto;
+            padding-top: 20px;
+            display: flex;
+            justify-content: flex-end;
+        }
+        .signature-block {
+            text-align: center;
+            width: 240px;
+        }
+        .signature-space {
+            min-height: 75px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 6px;
+        }
+        .seal-sign-img {
+            max-width: 220px;
+            height: 85px;
+            object-fit: contain;
+            display: none;
+        }
+        .seal-sign-img.blend-mode {
+            mix-blend-mode: multiply;
+        }
+        .signature-line {
+            border-top: 1px solid #333;
+            padding-top: 8px;
+            font-size: 10.5pt;
+            font-weight: bold;
+            color: #341f6a;
+            line-height: 1.4;
+        }
+
+        /* =========================================
+           TABLET & MOBILE RESPONSIVE LAYOUT
+           ========================================= */
+        @media (max-width: 1100px) {
+            .mobile-topbar {
+                display: block;
+            }
+            .app-layout {
+                flex-direction: column;
+                padding: 12px;
+                gap: 14px;
+                min-height: auto;
+            }
+            .editor-panel {
+                width: 100%;
+                max-width: 720px;
+                margin: 0 auto;
+                position: static;
+                max-height: none;
+                padding: 16px;
+            }
+            .preview-panel {
+                width: 100%;
+                align-items: center;
+                padding-bottom: 24px;
+            }
+            /* Tab switching on mobile/tablet */
+            body.view-edit .preview-panel {
+                display: none;
+            }
+            body.view-preview .editor-panel {
+                display: none;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .app-layout {
+                padding: 10px;
+            }
+            .editor-panel {
+                padding: 14px;
+                border-radius: 8px;
+            }
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 6px;
+            }
+            .treatment-item-row {
+                grid-template-columns: 1fr;
+                gap: 6px;
+            }
+            /* Prevent iOS Safari zoom on input focus */
+            input[type="text"],
+            input[type="number"],
+            input[type="date"],
+            textarea,
+            select {
+                font-size: 16px;
+                padding: 10px;
+            }
+            .btn-primary {
+                padding: 14px;
+                font-size: 16px;
+            }
+        }
+
+        /* =========================================
+           PRINT / PDF EXPORT STYLES
+           ========================================= */
+        @page {
+            size: A4 portrait;
+            margin: 0;
+        }
+        @media print {
+            body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .mobile-topbar,
+            .editor-panel {
+                display: none !important;
+            }
+            body.view-edit .preview-panel,
+            body.view-preview .preview-panel {
+                display: block !important;
+            }
+            .app-layout {
+                display: block !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: none !important;
+            }
+            .preview-panel {
+                display: block !important;
+                gap: 0 !important;
+                padding: 0 !important;
+            }
+            .page-scale-wrapper {
+                width: 210mm !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                page-break-after: always;
+                break-after: page;
+            }
+            .page-scale-wrapper:last-of-type,
+            .page-scale-wrapper.no-break-after {
+                page-break-after: auto !important;
+                break-after: auto !important;
+            }
+            .page-scale-wrapper.hidden-page {
+                display: none !important;
+            }
+            .a4-page {
+                width: 210mm !important;
+                height: 297mm !important;
+                min-height: 297mm !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                transform: none !important;
+                overflow: hidden;
+            }
+        }
+    </style>
+</head>
+<body class="view-edit">
+
+<!-- MOBILE / TABLET STICKY TOP BAR -->
+<div class="mobile-topbar">
+    <div class="mobile-topbar-title">U &amp; V Dental Clinic — Invoice Generator</div>
+    <div class="mobile-tabs">
+        <button type="button" id="tabEditBtn" class="tab-btn active" onclick="switchMobileView('edit')">Edit Details</button>
+        <button type="button" id="tabPreviewBtn" class="tab-btn" onclick="switchMobileView('preview')">Live Preview</button>
+        <button type="button" class="tab-btn pdf-quick-btn" onclick="exportPDF()">PDF</button>
+    </div>
+</div>
+
+<div class="app-layout">
+    <!-- LEFT PANEL: INPUT FORM -->
+    <div class="editor-panel">
+        <h2>U &amp; V Dental Clinic</h2>
+        <div class="editor-subtitle">Invoice &amp; Radiograph PDF Generator</div>
+
+        <!-- Patient & Invoice Info -->
+        <div class="form-section">
+            <h3>1. Patient &amp; Invoice Details</h3>
+            <div class="form-grid">
+                <div class="form-group full">
+                    <label for="patientName">Patient Name</label>
+                    <input type="text" id="patientName" value="Mr. R. Ramakrishnan" oninput="updatePreview()">
+                </div>
+                <div class="form-group">
+                    <label for="invoiceNo">Invoice No</label>
+                    <input type="text" id="invoiceNo" value="903" oninput="updatePreview()">
+                </div>
+                <div class="form-group">
+                    <label for="invoiceDate">Invoice Date</label>
+                    <input type="date" id="invoiceDate" oninput="updatePreview()">
+                </div>
+                <div class="form-group">
+                    <label for="ageGender">Age / Gender (Optional)</label>
+                    <input type="text" id="ageGender" placeholder="e.g. 66 Years / Female" oninput="updatePreview()">
+                </div>
+                <div class="form-group">
+                    <label for="toothNo">Tooth Number (Optional)</label>
+                    <input type="text" id="toothNo" value="36" placeholder="e.g. 36" oninput="updatePreview()">
+                </div>
+                <div class="form-group full">
+                    <label for="docHeading">Document Heading</label>
+                    <input type="text" id="docHeading" value="DENTAL TREATMENT INVOICE" oninput="updatePreview()">
+                </div>
+            </div>
+        </div>
+
+        <!-- Treatments -->
+        <div class="form-section">
+            <h3>2. Treatments &amp; Cost</h3>
+            <label class="checkbox-row">
+                <input type="checkbox" id="showDateCol" onchange="renderTreatmentInputs(); updatePreview();">
+                Show Date column in treatment table
+            </label>
+            <div id="treatmentsList"></div>
+            <button type="button" class="btn btn-secondary" onclick="addTreatmentRow()">+ Add Treatment Row</button>
+        </div>
+
+        <!-- Clinical Summary -->
+        <div class="form-section">
+            <h3>3. Clinical Diagnosis &amp; Summary</h3>
+            <div class="form-group">
+                <textarea id="clinicalSummary" oninput="updatePreview()">Patient presented with dental caries involving tooth 36. Root canal treatment followed by crown placement was performed to restore form and function.</textarea>
+            </div>
+        </div>
+
+        <!-- Seal & Signature Upload -->
+        <div class="form-section">
+            <h3>4. Clinic Seal &amp; Signature</h3>
+            <div class="form-group">
+                <label for="sealSignUpload">Upload Seal &amp; Signature Image (PNG/JPG)</label>
+                <input type="file" id="sealSignUpload" accept="image/*" onchange="handleSealSignUpload(event)">
+                <button type="button" class="btn-clear-sm" onclick="clearSealSign()">Clear Seal &amp; Sign</button>
+            </div>
+            <div class="form-group">
+                <label for="sealSignSize">Image Size: <span id="sealSignSizeLabel">85</span> px</label>
+                <input type="range" id="sealSignSize" min="50" max="140" value="85" oninput="updateSealSignStyle()">
+            </div>
+            <label class="checkbox-row" style="margin-bottom: 6px;">
+                <input type="checkbox" id="sealBlendMode" checked onchange="updateSealSignStyle()">
+                Remove white background (Blend mode)
+            </label>
+            <label class="checkbox-row" style="margin-bottom: 0;">
+                <input type="checkbox" id="showSealOnPage2" checked onchange="updateSealSignStyle()">
+                Show Seal &amp; Signature on Page 2 also
+            </label>
+        </div>
+
+        <!-- Page 2 Toggle & Radiographs -->
+        <div class="form-section">
+            <h3>5. Page 2 — Radiographic Records</h3>
+            <label class="checkbox-row">
+                <input type="checkbox" id="includePage2" checked onchange="togglePage2()">
+                Include Page 2 (Radiographs &amp; Interpretation)
+            </label>
+
+            <div id="page2Controls">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="preOpUpload">Pre-Op X-Ray (Optional)</label>
+                        <input type="file" id="preOpUpload" accept="image/*" onchange="handleImageUpload(event, 'preOpImg')">
+                        <button type="button" class="btn-clear-sm" onclick="clearImage('preOpUpload', 'preOpImg')">Clear</button>
+                    </div>
+                    <div class="form-group">
+                        <label for="postOpUpload">Post-Op X-Ray (Optional)</label>
+                        <input type="file" id="postOpUpload" accept="image/*" onchange="handleImageUpload(event, 'postOpImg')">
+                        <button type="button" class="btn-clear-sm" onclick="clearImage('postOpUpload', 'postOpImg')">Clear</button>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-top: 8px;">
+                    <label for="radioNotes">Radiographic Findings (One point per line)</label>
+                    <textarea id="radioNotes" style="min-height: 95px;" oninput="updatePreview()">Radiolucency involving enamel and dentin in relation to tooth 36, approaching the pulp.
+Root canal therapy completed with satisfactory obturation up to the working length.
+Crown restoration placed to protect the endodontically treated tooth and restore occlusal function.</textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Export Button -->
+        <button type="button" class="btn btn-primary" onclick="exportPDF()">Create PDF / Print</button>
+        <div class="tip-box">
+            <strong>PDF Save Tip:</strong> Print dialog-la Destination = <b>Save as PDF</b>, Paper Size = <b>A4</b>, Margins = <b>None</b>, and <b>Background graphics</b> ON panni save pannunga.
+        </div>
+    </div>
+
+    <!-- RIGHT PANEL: LIVE A4 PREVIEW -->
+    <div class="preview-panel" id="previewPanel">
+        <!-- PAGE 1: INVOICE -->
+        <div class="page-scale-wrapper" id="page1Wrap">
+            <div class="a4-page" id="page1">
+                <div class="clinic-header">
+                    <div class="logo-text">U<span style="color: #006f79;">&amp;</span>V</div>
+                    <div class="logo-sub">Dental Clinic</div>
+                    <div class="logo-tagline">CARE BEYOND THE SMILE</div>
+                </div>
+
+                <div class="clinic-details">
+                    <strong>Zen Tech Complex, 846/A, Dhaliyur Rd</strong><br>
+                    Opp to Nana Nani phase 3, Thondamuthur, Coimbatore 641109<br>
+                    <strong>Call:</strong> 99444 58899 | <strong>Landline:</strong> 0422 479 4454<br>
+                    <em>24/7 Emergency Dental Care</em>
+                </div>
+
+                <div class="doc-title" id="previewHeading">DENTAL TREATMENT INVOICE</div>
+
+                <table class="info-table">
+                    <tr>
+                        <td class="info-label">Patient Name:</td>
+                        <td><strong id="previewPatientName"></strong></td>
+                        <td class="info-right-label">Date:</td>
+                        <td class="info-right-val" id="previewDate"></td>
+                    </tr>
+                    <tr>
+                        <td class="info-label">Invoice No:</td>
+                        <td id="previewInvoiceNo"></td>
+                        <td class="info-right-label" id="previewToothLabel">Tooth No:</td>
+                        <td class="info-right-val" id="previewToothNo"></td>
+                    </tr>
+                    <tr id="previewAgeRow" style="display: none;">
+                        <td class="info-label">Age / Gender:</td>
+                        <td id="previewAgeGender" colspan="3"></td>
+                    </tr>
+                </table>
+
+                <table class="invoice-table" id="previewTable">
+                    <thead id="previewTableHead"></thead>
+                    <tbody id="previewTableBody"></tbody>
+                </table>
+
+                <div class="amount-words" id="previewAmountWords"></div>
+
+                <div class="clinical-summary" id="previewSummaryBox">
+                    <h4>Clinical Diagnosis &amp; Treatment Summary:</h4>
+                    <p id="previewClinicalSummary"></p>
+                </div>
+
+                <div class="doc-footer">
+                    <div class="signature-block">
+                        <div class="signature-space">
+                            <img id="sealSignImgP1" class="seal-sign-img blend-mode" src="" alt="Seal and Signature">
+                        </div>
+                        <div class="signature-line">Authorized Signatory<br>U &amp; V Dental Clinic</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 2: RADIOGRAPHIC RECORDS -->
+        <div class="page-scale-wrapper" id="page2Wrap">
+            <div class="a4-page" id="page2">
+                <div class="clinic-header">
+                    <div class="logo-text">U<span style="color: #006f79;">&amp;</span>V</div>
+                    <div class="logo-sub">Dental Clinic</div>
+                    <div class="logo-tagline">CARE BEYOND THE SMILE</div>
+                </div>
+
+                <div class="doc-title" style="margin-top: 16px;">RADIOGRAPHIC RECORDS &amp; INTERPRETATION</div>
+
+                <table class="info-table" style="margin-bottom: 12px;">
+                    <tr>
+                        <td class="info-label">Patient Name:</td>
+                        <td><strong id="previewPatientNameP2"></strong></td>
+                        <td class="info-right-label">Date:</td>
+                        <td class="info-right-val" id="previewDateP2"></td>
+                    </tr>
+                </table>
+
+                <div class="xray-grid">
+                    <div class="xray-col">
+                        <div class="xray-title">Pre-Operative Radiograph</div>
+                        <div class="xray-slot">
+                            <img id="preOpImg" src="" alt="" style="display: none;">
+                        </div>
+                    </div>
+                    <div class="xray-col">
+                        <div class="xray-title">Post-Operative Radiograph</div>
+                        <div class="xray-slot">
+                            <img id="postOpImg" src="" alt="" style="display: none;">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="clinical-summary" style="background-color: #fdfdfd; border: 1px solid #ccc; border-left: 4px solid #006f79;">
+                    <h4>Radiographic Findings &amp; Professional Notes:</h4>
+                    <ul id="previewRadioNotes"></ul>
+                </div>
+
+                <div class="doc-footer">
+                    <div class="signature-block">
+                        <div class="signature-space">
+                            <img id="sealSignImgP2" class="seal-sign-img blend-mode" src="" alt="Seal and Signature">
+                        </div>
+                        <div class="signature-line">Attending Dental Surgeon<br>U &amp; V Dental Clinic</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Initial sample treatments
+    let treatments = [
+        { date: '', desc: 'Root Canal Treatment', amount: 3500 },
+        { date: '', desc: 'Crown', amount: 6000 }
+    ];
+
+    let sealSignDataUrl = '';
+
+    window.onload = function () {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        document.getElementById('invoiceDate').value = `${yyyy}-${mm}-${dd}`;
+        renderTreatmentInputs();
+        togglePage2();
+        updatePreview();
+        scalePreviewPages();
+    };
+
+    window.addEventListener('resize', scalePreviewPages);
+
+    function switchMobileView(mode) {
+        document.body.classList.remove('view-edit', 'view-preview');
+        document.body.classList.add(mode === 'preview' ? 'view-preview' : 'view-edit');
+        document.getElementById('tabEditBtn').classList.toggle('active', mode === 'edit');
+        document.getElementById('tabPreviewBtn').classList.toggle('active', mode === 'preview');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (mode === 'preview') {
+            setTimeout(scalePreviewPages, 30);
+        }
+    }
+
+    // Automatically scales the A4 sheet to fit phone & tablet screens cleanly
+    function scalePreviewPages() {
+        const panel = document.getElementById('previewPanel');
+        if (!panel || panel.offsetParent === null) return;
+
+        const availableWidth = panel.clientWidth - 4;
+        const wrappers = document.querySelectorAll('.page-scale-wrapper:not(.hidden-page)');
+
+        wrappers.forEach(wrapper => {
+            const page = wrapper.querySelector('.a4-page');
+            if (!page) return;
+
+            // Reset to measure natural A4 pixel dimensions
+            page.style.transform = 'none';
+            const naturalWidth = page.offsetWidth;
+            const naturalHeight = page.offsetHeight;
+
+            if (naturalWidth > 0 && availableWidth < naturalWidth) {
+                const scale = Math.max(0.3, availableWidth / naturalWidth);
+                page.style.transform = `scale(${scale})`;
+                wrapper.style.width = `${naturalWidth * scale}px`;
+                wrapper.style.height = `${naturalHeight * scale}px`;
+            } else {
+                page.style.transform = 'none';
+                wrapper.style.width = '210mm';
+                wrapper.style.height = 'auto';
+            }
+        });
+    }
+
+    function exportPDF() {
+        // Ensure clean print dimensions before opening print dialog
+        const wrappers = document.querySelectorAll('.page-scale-wrapper');
+        wrappers.forEach(w => {
+            const p = w.querySelector('.a4-page');
+            if (p) p.style.transform = 'none';
+            w.style.width = '';
+            w.style.height = '';
+        });
+        window.print();
+        setTimeout(scalePreviewPages, 300);
+    }
+
+    function formatDisplayDate(isoDate) {
+        if (!isoDate) return '';
+        const parts = isoDate.split('-');
+        if (parts.length !== 3) return isoDate;
+        return `${parts[2]}.${parts[1]}.${parts[0]}`;
+    }
+
+    function formatINR(num) {
+        const n = Number(num) || 0;
+        return n.toLocaleString('en-IN');
+    }
+
+    // Indian Numbering System to Words
+    function numberToIndianWords(num) {
+        num = Math.round(Number(num) || 0);
+        if (num === 0) return 'Zero';
+
+        const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
+                      'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen',
+                      'Seventeen', 'Eighteen', 'Nineteen'];
+        const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+        function twoDigits(n) {
+            if (n < 20) return ones[n];
+            return tens[Math.floor(n / 10)] + (n % 10 !== 0 ? ' ' + ones[n % 10] : '');
+        }
+
+        function threeDigits(n) {
+            let str = '';
+            if (Math.floor(n / 100) > 0) {
+                str += ones[Math.floor(n / 100)] + ' Hundred';
+                if (n % 100 !== 0) str += ' ';
+            }
+            if (n % 100 > 0) {
+                str += twoDigits(n % 100);
+            }
+            return str;
+        }
+
+        let words = '';
+        const crore = Math.floor(num / 10000000);
+        num %= 10000000;
+        const lakh = Math.floor(num / 100000);
+        num %= 100000;
+        const thousand = Math.floor(num / 1000);
+        num %= 1000;
+
+        if (crore > 0) words += twoDigits(crore) + ' Crore ';
+        if (lakh > 0) words += twoDigits(lakh) + ' Lakh ';
+        if (thousand > 0) words += twoDigits(thousand) + ' Thousand ';
+        if (num > 0) words += threeDigits(num);
+
+        return words.trim();
+    }
+
+    function renderTreatmentInputs() {
+        const container = document.getElementById('treatmentsList');
+        const showDate = document.getElementById('showDateCol').checked;
+        container.innerHTML = '';
+
+        treatments.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = 'treatment-item-card';
+            card.innerHTML = `
+                <div style="overflow:hidden; margin-bottom:4px;">
+                    <span style="font-size:11.5px; font-weight:700; color:#341f6a;">Item #${index + 1}</span>
+                    ${treatments.length > 1 ? `<button type="button" class="btn-danger-sm" onclick="removeTreatmentRow(${index})">Remove</button>` : ''}
+                </div>
+                ${showDate ? `
+                <div style="margin-bottom:6px;">
+                    <input type="text" placeholder="Date (e.g. 27-07-2026)" value="${escapeHtml(item.date)}" oninput="updateTreatmentField(${index}, 'date', this.value)">
+                </div>` : ''}
+                <div class="treatment-item-row">
+                    <input type="text" placeholder="Treatment Description" value="${escapeHtml(item.desc)}" oninput="updateTreatmentField(${index}, 'desc', this.value)">
+                    <input type="number" placeholder="Cost" value="${item.amount}" oninput="updateTreatmentField(${index}, 'amount', this.value)">
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function addTreatmentRow() {
+        treatments.push({ date: '', desc: '', amount: 0 });
+        renderTreatmentInputs();
+        updatePreview();
+    }
+
+    function removeTreatmentRow(index) {
+        treatments.splice(index, 1);
+        renderTreatmentInputs();
+        updatePreview();
+    }
+
+    function updateTreatmentField(index, field, value) {
+        if (field === 'amount') {
+            treatments[index][field] = parseFloat(value) || 0;
+        } else {
+            treatments[index][field] = value;
+        }
+        updatePreview();
+    }
+
+    function togglePage2() {
+        const checked = document.getElementById('includePage2').checked;
+        const page2Wrap = document.getElementById('page2Wrap');
+        const page1Wrap = document.getElementById('page1Wrap');
+        const controls = document.getElementById('page2Controls');
+
+        if (checked) {
+            page2Wrap.classList.remove('hidden-page');
+            page1Wrap.classList.remove('no-break-after');
+            controls.style.display = 'block';
+        } else {
+            page2Wrap.classList.add('hidden-page');
+            page1Wrap.classList.add('no-break-after');
+            controls.style.display = 'none';
+        }
+        scalePreviewPages();
+    }
+
+    function handleImageUpload(event, imgId) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            const img = document.getElementById(imgId);
+            img.src = e.target.result;
+            img.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function clearImage(inputId, imgId) {
+        document.getElementById(inputId).value = '';
+        const img = document.getElementById(imgId);
+        img.src = '';
+        img.style.display = 'none';
+    }
+
+    function handleSealSignUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            sealSignDataUrl = e.target.result;
+            updateSealSignStyle();
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function clearSealSign() {
+        document.getElementById('sealSignUpload').value = '';
+        sealSignDataUrl = '';
+        updateSealSignStyle();
+    }
+
+    function updateSealSignStyle() {
+        const size = document.getElementById('sealSignSize').value;
+        const blend = document.getElementById('sealBlendMode').checked;
+        const showP2 = document.getElementById('showSealOnPage2').checked;
+
+        document.getElementById('sealSignSizeLabel').textContent = size;
+
+        const img1 = document.getElementById('sealSignImgP1');
+        const img2 = document.getElementById('sealSignImgP2');
+
+        if (sealSignDataUrl) {
+            img1.src = sealSignDataUrl;
+            img1.style.display = 'block';
+            img1.style.height = size + 'px';
+            img1.classList.toggle('blend-mode', blend);
+
+            img2.src = sealSignDataUrl;
+            img2.style.display = showP2 ? 'block' : 'none';
+            img2.style.height = size + 'px';
+            img2.classList.toggle('blend-mode', blend);
+        } else {
+            img1.src = '';
+            img1.style.display = 'none';
+            img2.src = '';
+            img2.style.display = 'none';
+        }
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function updatePreview() {
+        const name = document.getElementById('patientName').value.trim();
+        const invNo = document.getElementById('invoiceNo').value.trim();
+        const rawDate = document.getElementById('invoiceDate').value;
+        const formattedDate = formatDisplayDate(rawDate);
+        const ageGender = document.getElementById('ageGender').value.trim();
+        const toothNo = document.getElementById('toothNo').value.trim();
+        const heading = document.getElementById('docHeading').value.trim() || 'DENTAL TREATMENT INVOICE';
+        const summary = document.getElementById('clinicalSummary').value.trim();
+        const showDateCol = document.getElementById('showDateCol').checked;
+
+        // Page 1 & Page 2 Header Details
+        document.getElementById('previewHeading').textContent = heading;
+        document.getElementById('previewPatientName').textContent = name;
+        document.getElementById('previewPatientNameP2').textContent = name;
+        document.getElementById('previewInvoiceNo').textContent = invNo;
+        document.getElementById('previewDate').textContent = formattedDate;
+        document.getElementById('previewDateP2').textContent = formattedDate;
+
+        // Optional Tooth Number
+        if (toothNo) {
+            document.getElementById('previewToothLabel').textContent = 'Tooth No:';
+            document.getElementById('previewToothNo').textContent = toothNo;
+        } else {
+            document.getElementById('previewToothLabel').textContent = '';
+            document.getElementById('previewToothNo').textContent = '';
+        }
+
+        // Optional Age / Gender
+        const ageRow = document.getElementById('previewAgeRow');
+        if (ageGender) {
+            ageRow.style.display = 'table-row';
+            document.getElementById('previewAgeGender').textContent = ageGender;
+        } else {
+            ageRow.style.display = 'none';
+        }
+
+        // Build Treatment Table
+        const thead = document.getElementById('previewTableHead');
+        const tbody = document.getElementById('previewTableBody');
+
+        if (showDateCol) {
+            thead.innerHTML = `
+                <tr>
+                    <th style="width: 9%;">S.No</th>
+                    <th style="width: 17%;">Date</th>
+                    <th class="left-align" style="width: 52%;">Treatment Description</th>
+                    <th style="width: 22%;">Amount (INR)</th>
+                </tr>
+            `;
+        } else {
+            thead.innerHTML = `
+                <tr>
+                    <th style="width: 10%;">S.No</th>
+                    <th class="left-align" style="width: 65%;">Treatment Description</th>
+                    <th style="width: 25%;">Amount (INR)</th>
+                </tr>
+            `;
+        }
+
+        let total = 0;
+        let rowsHtml = '';
+        treatments.forEach((t, i) => {
+            const amt = Number(t.amount) || 0;
+            total += amt;
+            if (showDateCol) {
+                rowsHtml += `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${escapeHtml(t.date)}</td>
+                        <td class="left-align">${escapeHtml(t.desc)}</td>
+                        <td>${formatINR(amt)}</td>
+                    </tr>
+                `;
+            } else {
+                rowsHtml += `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td class="left-align">${escapeHtml(t.desc)}</td>
+                        <td>${formatINR(amt)}</td>
+                    </tr>
+                `;
+            }
+        });
+
+        const totalColspan = showDateCol ? 3 : 2;
+        rowsHtml += `
+            <tr class="total-row">
+                <td colspan="${totalColspan}" style="text-align: right; padding-right: 18px;">Total Treatment Cost:</td>
+                <td>₹ ${formatINR(total)}</td>
+            </tr>
+        `;
+        tbody.innerHTML = rowsHtml;
+
+        // Amount in Words
+        document.getElementById('previewAmountWords').textContent =
+            `Amount in words: Rupees ${numberToIndianWords(total)} Only.`;
+
+        // Clinical Summary
+        const summaryBox = document.getElementById('previewSummaryBox');
+        if (summary) {
+            summaryBox.style.display = 'block';
+            document.getElementById('previewClinicalSummary').textContent = summary;
+        } else {
+            summaryBox.style.display = 'none';
+        }
+
+        // Radiographic Notes (Page 2)
+        const notesText = document.getElementById('radioNotes').value;
+        const notesList = document.getElementById('previewRadioNotes');
+        const lines = notesText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        notesList.innerHTML = lines.map(l => `<li>${escapeHtml(l)}</li>`).join('');
+
+        scalePreviewPages();
+    }
+</script>
+
+</body>
+</html>
